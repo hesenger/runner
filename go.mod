@@ -1,6 +1,6 @@
 module github.com/hesenger/runner
 
-go 1.26.4
+go 1.26.12
 
 require filippo.io/age v1.3.2
 

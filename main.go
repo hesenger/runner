@@ -506,7 +506,16 @@ func runApp(app App, config *Config, clients *Clients, procs *processSet, mon *a
 		})
 		return
 	}
-	server := &http.Server{Handler: mon.metrics.wrap(proxy)}
+	// Header and idle limits stop slow or idle clients from holding
+	// connections. No ReadTimeout or WriteTimeout: they would cut long
+	// uploads, downloads and streamed responses (SSE, long polling) the app
+	// serves; bounding a request's duration is left to the app.
+	server := &http.Server{
+		Handler:           mon.metrics.wrap(proxy),
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    64 << 10,
+	}
 	// health checks go to the internal port, so they are not counted
 	metricsDone := make(chan struct{})
 	defer close(metricsDone)
