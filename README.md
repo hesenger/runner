@@ -599,7 +599,7 @@ E2E PASSED
 
 ## Limitations
 
-- **No timeouts between proxy and app, or on the external listener.** A hung app holds client connections open, and slow clients are not cut off. Put a proxy with timeouts in front if that matters.
+- **No timeouts between proxy and app, and no request duration limit on the external listener.** The external listener only bounds request headers (10s to read, 64 KiB) and idle keep-alive connections (2m), so long uploads, downloads and streamed responses work. A hung app holds client connections open, and a slow client sending a body is not cut off. Put a proxy with timeouts in front if that matters.
 - **No TLS.** `externalPort` and `adminPort` serve plain HTTP. Terminate TLS in front of runner (Caddy, a load balancer, Cloudflare).
 - **Drain is a fixed delay.** Requests still running after `drainDelay` plus `stopTimeout` are cut when the old version is killed.
 - **Token in plain text.** The GitHub token sits in `config.json`. Use a fine-grained, read-only token for one repository and restrict the file's permissions.
