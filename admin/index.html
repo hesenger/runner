@@ -167,6 +167,26 @@
 	main.side-by-side article > header { grid-column: 1 / -1; }
 	main.side-by-side #logs ol { max-height: clamp(300px, calc(100vh - 340px), 900px); }
 
+	/* ---------- Desktop: the page fits the window, only the widgets scroll ---------- */
+	/* a window too short for a usable log keeps the page scroll */
+	@media (min-width: 721px) and (min-height: 700px) {
+		body { height: 100vh; height: 100dvh; overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
+		body > nav { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+		main { display: flex; flex-direction: column; min-height: 0; }
+		main > * { flex: none; }
+		article, #backups { flex: 1; min-height: 0; }
+		/* a column, so the log fills what is left even when a block is hidden */
+		article { display: flex; flex-direction: column; }
+		article > * { flex: none; }
+		article > #logs { flex: 1; }
+		#backups { overflow-y: auto; overscroll-behavior: contain; }
+		#logs { display: flex; flex-direction: column; min-height: 0; }
+		#logs ol, main.side-by-side #logs ol { flex: 1; min-height: 0; max-height: none; overscroll-behavior: contain; }
+		/* side by side: blocks and log share the height under the header */
+		main.side-by-side article { display: grid; grid-template-rows: auto minmax(0, 1fr); align-items: stretch; }
+		main.side-by-side #performance { min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; }
+	}
+
 	/* ---------- Mobile: same markup ---------- */
 	@media (max-width: 720px) {
 		body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "nav" "main"; gap: 12px; padding: 0 12px 12px; }
