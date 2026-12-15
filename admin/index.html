@@ -5,17 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Runner</title>
 <style>
+	/* ---------- Base: element styles, no classes ---------- */
 	:root {
 		--bg: #f6f7f9;
 		--card: #ffffff;
 		--text: #1d2329;
-		--muted: #66707a;
+		--muted: #5f6873;
 		--border: #dde1e6;
+		--soft: #eef0f3;
+		--current: #eaf2fd;
 		--green: #1a7f37;
 		--amber: #9a6700;
 		--red: #cf222e;
 		--blue: #0969da;
-		--log-bg: #ffffff;
+		--mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+		color-scheme: light dark;
 	}
 	@media (prefers-color-scheme: dark) {
 		:root {
@@ -24,134 +28,217 @@
 			--text: #e3e7eb;
 			--muted: #8b949e;
 			--border: #2b3137;
+			--soft: #20262d;
+			--current: #1c2a3b;
 			--green: #3fb950;
 			--amber: #d29922;
 			--red: #f85149;
 			--blue: #58a6ff;
-			--log-bg: #0b0d10;
 		}
 	}
 	* { box-sizing: border-box; }
+	[hidden] { display: none !important; }
 	body {
 		margin: 0;
-		padding: 24px 16px 48px;
+		padding: 0 24px 24px;
+		display: grid;
+		grid-template-columns: 220px minmax(0, 1fr);
+		grid-template-areas: "top top" "nav main";
+		gap: 20px;
 		background: var(--bg);
 		color: var(--text);
 		font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
 	}
-	main { max-width: 2400px; margin: 0 auto; }
-	header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 12px; }
-	#memory { margin-left: auto; }
-	h1 { font-size: 20px; margin: 0; }
-	h2 { font-size: 16px; margin: 0; }
-	.muted { color: var(--muted); }
-	.mono, code, td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
-	#error { display: none; margin-bottom: 16px; padding: 8px 12px; border: 1px solid var(--red); border-radius: 6px; color: var(--red); }
+	h1, h2, h3, p, dl, dd, ol, ul, figure, fieldset { margin: 0; padding: 0; }
+	ul, ol { list-style: none; }
+	a { color: inherit; text-decoration: none; }
+	button, input { font: inherit; color: inherit; }
+	code, time, data { font-variant-numeric: tabular-nums; }
+	code { font-family: var(--mono); font-size: 12.5px; }
+	small { color: var(--muted); font-size: 12px; }
+	:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
-	.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
-	.tab { font: inherit; font-weight: 600; padding: 6px 2px; margin-bottom: -1px; color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
-	.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--blue); }
-	/* the control of the open tab sits at the right end of the tab bar */
-	.bar-control { margin-left: auto; padding-bottom: 4px; }
-	[hidden] { display: none !important; }
+	/* Page top bar */
+	body > header { grid-area: top; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+	body > header h1 { font-size: 20px; }
+	body > header p { color: var(--muted); font-size: 13px; }
+	body > header p:last-child { margin-left: auto; }
+	body > header b { color: var(--text); }
+	[role="alert"] { margin-bottom: 16px; padding: 8px 12px; border: 1px solid var(--red); border-radius: 8px; color: var(--red); }
 
-	#apps { display: grid; gap: 12px; }
-	/* one row per app: details on the left, charts on the right */
-	.card { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0 24px; align-items: start; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; min-width: 0; }
-	.card > .info { min-width: 0; }
-	.card > details { grid-column: 1 / -1; }
-	@media (max-width: 800px) {
-		.card { grid-template-columns: minmax(0, 1fr); }
-	}
-	.card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-	.card-head h2 { overflow-wrap: anywhere; }
-	.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; font-size: 12px; font-weight: 600; }
-	.s-running { color: var(--green); }
-	.s-restarting, .s-deploying { color: var(--amber); }
-	.s-crashed, .s-failed { color: var(--red); }
-	.s-waiting, .s-stopped { color: var(--muted); }
-	dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0; }
+	/* App list (sidebar) */
+	body > nav { grid-area: nav; align-self: start; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+	body > nav ul + ul { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+	body > nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; }
+	body > nav a:hover { background: var(--soft); }
+	body > nav a[aria-current="page"] { background: var(--current); font-weight: 600; }
+	body > nav a span { min-width: 0; overflow-wrap: anywhere; }
+	body > nav small { margin-left: auto; font-family: var(--mono); }
+	/* status dot, colored by the app state */
+	body > nav a[data-state]::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+	body > nav a[data-state="running"]::before { background: var(--green); }
+	body > nav a[data-state="restarting"]::before { background: var(--amber); }
+	body > nav a[data-state="crashed"]::before, body > nav a[data-state="failed"]::before { background: var(--red); }
+
+	/* App */
+	main { grid-area: main; min-width: 0; }
+	article { display: grid; gap: 16px; }
+	article > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+	article > header > div { min-width: 0; flex: 1; }
+	hgroup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 10px; }
+	hgroup h2 { font-size: 20px; overflow-wrap: anywhere; }
+	hgroup p { font-family: var(--mono); color: var(--muted); }
+	dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; font-size: 13px; }
 	dt { color: var(--muted); }
-	dd { margin: 0; overflow-wrap: anywhere; }
-	.err { color: var(--red); }
-	details { margin-top: 10px; }
-	summary { cursor: pointer; color: var(--muted); }
-	table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-	th, td { text-align: left; padding: 3px 6px 3px 0; border-top: 1px solid var(--border); vertical-align: top; }
+	dd { overflow-wrap: anywhere; }
+	[data-error] { color: var(--red); }
+
+	/* Period: radio inputs styled as a segmented switch */
+	fieldset { flex: none; display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+	legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+	fieldset label { position: relative; }
+	fieldset label + label { border-left: 1px solid var(--border); }
+	fieldset input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+	fieldset span { display: block; min-width: 52px; padding: 7px 12px; text-align: center; }
+	fieldset input:checked + span { background: var(--text); color: var(--card); }
+	fieldset input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: -2px; }
+
+	/* Performance: blocks, 2 per row */
+	#performance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+	#performance > * { min-width: 0; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px 10px; }
+	figcaption, #performance h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 600; }
+	figcaption > span:last-child { text-align: right; white-space: nowrap; }
+	figcaption data { font-size: 18px; font-weight: 700; color: var(--metric-color); }
+	figcaption small { font-weight: 400; }
+	figure svg { display: block; width: 100%; height: 80px; margin-top: 8px; overflow: visible; touch-action: pan-y; }
+	figure path { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+	figure path:first-child { fill: var(--metric-color); stroke: none; opacity: 0.12; }
+	figure path:nth-child(2) { stroke: var(--metric-color); }
+	figure path[data-bars] { stroke: var(--red); }
+	figure path[data-total] { stroke: var(--muted); stroke-dasharray: 4 3; }
+	figure line { stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+	figure p { display: flex; justify-content: space-between; margin-top: 4px; color: var(--muted); font-size: 11px; }
+	figure > p:only-of-type:not(:has(time)) { margin-top: 12px; font-size: 13px; }
+	#performance > section { display: flex; flex-direction: column; }
+	#performance > section > p { margin-top: 8px; color: var(--muted); font-size: 13px; }
+	/* about 3 deploys visible; the rest scrolls inside the block */
+	#performance ol { margin-top: 8px; max-height: 150px; overflow-y: auto; overscroll-behavior: contain; }
+	#performance ol li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding: 6px 0; border-top: 1px solid var(--soft); font-size: 13px; }
+	#performance ol li > span { margin-left: auto; color: var(--muted); }
+	#performance ol li > span[data-error] { color: var(--red); }
+	#performance ol li > small { flex-basis: 100%; overflow-wrap: anywhere; }
+
+	/* Each metric color comes from the figure id, not a class */
+	#req { --metric-color: var(--blue); }
+	#p95 { --metric-color: var(--amber); }
+	#mem { --metric-color: var(--green); }
+
+	/* Logs */
+	#logs { min-width: 0; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+	#logs > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+	#logs h3 { font-size: 14px; }
+	#logs header label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+	#logs [type="search"] { margin-left: auto; height: 32px; width: 240px; max-width: 100%; padding: 0 10px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+	#logs button { height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); font-size: 12px; cursor: pointer; }
+	#logs button[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); }
+	#logs ol { min-height: 120px; max-height: clamp(300px, 60vh, 640px); overflow-y: auto; padding: 6px 0; font: 12.5px/1.5 var(--mono); }
+	#logs li { display: flex; gap: 14px; padding: 1px 14px; }
+	#logs li time { flex: none; color: var(--muted); user-select: none; }
+	#logs li code { flex: 1; min-width: 0; font-size: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+	#logs li[data-warn] code { color: var(--red); }
+
+	/* Backups */
+	#backups { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+	#backups h2 { font-size: 18px; }
+	#backups > p { margin: 4px 0 12px; color: var(--muted); }
+	#backups > div { overflow-x: auto; }
+	table { width: 100%; border-collapse: collapse; font-size: 13px; }
+	th, td { text-align: left; padding: 4px 8px 4px 0; border-top: 1px solid var(--border); vertical-align: top; }
 	th { color: var(--muted); font-weight: 500; }
-	td.reason { overflow-wrap: anywhere; }
-	.copy { font: inherit; font-size: 12px; margin-left: 6px; padding: 0 6px; color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; }
+	td { overflow-wrap: anywhere; }
+	td button { margin-left: 6px; padding: 0 6px; font-size: 12px; color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; }
 
-	.log-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 8px; }
-	select { font: inherit; padding: 3px 6px; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 6px; }
-	label { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
-	#log {
-		height: calc(100vh - 160px);
-		min-height: 300px;
-		overflow: auto;
-		margin: 0;
-		padding: 8px 10px;
-		background: var(--log-bg);
-		border: 1px solid var(--border);
-		border-radius: 8px;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-	}
-	#log .t { color: var(--muted); user-select: none; }
-	#log .warn { color: var(--red); }
-	#stream { font-size: 12px; }
+	/* ---------- Classes only for specific items and states ---------- */
+	.status { padding: 1px 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--green); }
+	.status.stopped { color: var(--muted); }
+	.status[data-state="restarting"], .status[data-state="deploying"] { color: var(--amber); }
+	.status[data-state="crashed"], .status[data-state="failed"] { color: var(--red); }
+	main.side-by-side article { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+	main.side-by-side article > header { grid-column: 1 / -1; }
+	main.side-by-side #logs ol { max-height: clamp(300px, calc(100vh - 340px), 900px); }
 
-	.charts { display: grid; gap: 8px; touch-action: pan-y; }
-	@media (max-width: 800px) {
-		.charts { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+	/* ---------- Mobile: same markup ---------- */
+	@media (max-width: 720px) {
+		body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "nav" "main"; gap: 12px; padding: 0 12px 12px; }
+		body > header p:last-child { margin-left: 0; }
+		body > nav { display: flex; gap: 8px; padding: 0 0 4px; overflow-x: auto; background: none; border: 0; border-radius: 0; }
+		body > nav ul { display: flex; gap: 8px; }
+		body > nav ul + ul { margin: 0; padding: 0; border: 0; }
+		body > nav a { white-space: nowrap; padding: 7px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 999px; }
+		body > nav a span { overflow-wrap: normal; }
+		body > nav small { display: none; }
+		article > header { flex-direction: column; padding: 14px 16px; }
+		article > header > div { width: 100%; }
+		#performance { grid-template-columns: minmax(0, 1fr); }
+		#logs [type="search"] { margin-left: 0; width: 100%; }
+		#logs li { flex-wrap: wrap; gap: 0; padding: 3px 12px; }
+		#logs li code { flex-basis: 100%; }
+		main.side-by-side article { grid-template-columns: minmax(0, 1fr); }
+		[data-desktop] { display: none; }
 	}
-	.chart-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
-	.chart-head b { font-weight: 600; font-variant-numeric: tabular-nums; }
-	.chart svg { display: block; width: 100%; height: 64px; overflow: visible; }
-	.chart .line { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-	.chart .area { stroke: none; opacity: 0.12; }
-	.chart .cursor { stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
-	.chart-span { display: flex; justify-content: space-between; font-size: 11px; }
 </style>
 </head>
 <body>
+<header>
+	<h1>Runner</h1>
+	<p data-slot="meta">loading…</p>
+	<p data-slot="backup"></p>
+	<p data-slot="memory"></p>
+</header>
+<nav aria-label="Apps">
+	<ul data-slot="apps"></ul>
+	<ul data-slot="runner"></ul>
+</nav>
+
 <main>
-	<header>
-		<h1>Runner</h1>
-		<span class="muted" id="meta">loading…</span>
-		<span class="muted" id="backup"></span>
-		<span class="muted" id="memory"></span>
-	</header>
-	<div id="error"></div>
-	<nav class="bar" role="tablist">
-		<button class="tab" role="tab" id="tab-apps" aria-controls="apps" aria-selected="true">Apps</button>
-		<button class="tab" role="tab" id="tab-logs" aria-controls="logs" aria-selected="false">Logs</button>
-		<button class="tab" role="tab" id="tab-backups" aria-controls="backups" aria-selected="false" hidden>Backups</button>
-		<label id="range-label" class="bar-control">Charts
-			<select id="range" aria-label="Chart range">
-				<option value="12">last 12h</option>
-				<option value="24">last 24h</option>
-			</select>
-		</label>
-		<label id="source-label" class="bar-control" hidden>Logs
-			<select id="source" aria-label="Log source">
-				<option value="runner">runner</option>
-			</select>
-		</label>
-	</nav>
-	<div id="apps" role="tabpanel" aria-labelledby="tab-apps"></div>
+	<p role="alert" id="error" hidden></p>
+	<article>
+		<header>
+			<div data-slot="info"></div>
+			<fieldset>
+				<legend>Chart period</legend>
+				<label><input type="radio" name="period" value="1"><span>1h</span></label>
+				<label><input type="radio" name="period" value="12" checked><span>12h</span></label>
+				<label><input type="radio" name="period" value="24"><span>24h</span></label>
+			</fieldset>
+		</header>
 
-	<section id="logs" role="tabpanel" aria-labelledby="tab-logs" hidden>
-		<div class="log-bar">
-			<label><input type="checkbox" id="follow" checked> follow</label>
-			<span class="muted" id="stream"></span>
-		</div>
-		<pre id="log" class="mono"></pre>
-	</section>
+		<section id="performance" aria-label="Performance">
+			<figure id="req"></figure>
+			<figure id="p95"></figure>
+			<figure id="mem"></figure>
+			<section aria-labelledby="deploys-title">
+				<h3 id="deploys-title">Recent deploys</h3>
+				<div data-slot="deploys"></div>
+			</section>
+		</section>
 
-	<section id="backups" role="tabpanel" aria-labelledby="tab-backups" hidden>
-		<p class="muted" id="backups-meta" style="margin:0 0 8px">Runner's own record of the backups it made; it never lists the bucket.</p>
-		<div id="backups-list"></div>
+		<section id="logs" aria-labelledby="logs-title">
+			<header>
+				<h3 id="logs-title">Logs</h3>
+				<small role="status" data-slot="stream"></small>
+				<label><input type="checkbox" name="follow" checked> follow</label>
+				<button type="button" aria-pressed="false" data-desktop>Side by side</button>
+				<input type="search" placeholder="Search logs" aria-label="Search logs">
+			</header>
+			<ol></ol>
+		</section>
+	</article>
+
+	<section id="backups" aria-labelledby="backups-title" hidden>
+		<h2 id="backups-title">Backups</h2>
+		<p>Runner's own record of the backups it made; it never lists the bucket.</p>
+		<div></div>
 	</section>
 </main>
 <script>
@@ -168,7 +255,13 @@ const RENDER_MS = 2000;
 // lines kept in the page; the server keeps the last 1000 per source
 const MAX_LOG_LINES = 2000;
 
-const $ = (id) => document.getElementById(id);
+const $ = (selector) => document.querySelector(selector);
+const slot = (name) => $(`[data-slot="${name}"]`);
+const logList = $("#logs ol");
+const follow = $('#logs [name="follow"]');
+const search = $('#logs [type="search"]');
+const sideBySide = $("#logs button");
+const backupsList = $("#backups > div");
 
 // api resolves a path next to this page without any user:password@ from the
 // address bar, which fetch and EventSource reject; the browser still sends
@@ -178,18 +271,16 @@ function api(path) {
 	url.username = url.password = "";
 	return url.href;
 }
-// deploy lists the user opened, by external port, kept across re-renders
-const openDeploys = new Set();
-// requests since runner started by external port, shown on the requests chart
-const requestTotals = new Map();
-// per-minute metrics by external port: {points}, the last 24 hours
+// per-minute metrics by source (external port or "runner"): {points}, the last 24 hours
 const metrics = new Map();
-// hours the charts show, picked at the top; the server keeps 24
+// hours the charts show, picked in the app header; the server keeps 24
 let rangeHours = 12;
-// the minute the pointer is on, shared by the charts of one card: {port, index}
+// the minute index the pointer is on, shared by the charts of the view
 let hover = null;
 // server clock minus browser clock, so ages are right with a skewed clock
 let skewMs = 0;
+// what the page shows: an app's external port as a string, "runner" or "backups"
+let view = null;
 
 function esc(s) {
 	return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -214,7 +305,6 @@ function duration(ms) {
 
 function ago(iso) { return iso ? duration(now() - Date.parse(iso)) + " ago" : "never"; }
 function until(iso) { return iso ? "in " + duration(Date.parse(iso) - now()) : "—"; }
-function clock(iso) { return new Date(iso).toLocaleTimeString(); }
 // minute formats a chart time as e.g. "14:05", with the weekday when it is not today
 function minute(iso) {
 	const d = new Date(iso);
@@ -244,174 +334,211 @@ function size(n) {
 // failed; it is empty when backups are not configured
 function renderBackup(backup) {
 	if (!backup) return "";
-	if (backup.lastError) return `<span class="err">Backup failed: ${esc(backup.lastError)}</span>`;
+	if (backup.lastError) return `<span data-error>Backup failed: ${esc(backup.lastError)}</span>`;
 	if (!backup.lastTime) return "Backup pending";
 	return `Backup <span title="${esc(backup.lastObject)}">${ago(backup.lastTime)}</span> · ${size(backup.lastSize)}`;
 }
 
-// the card title: the deployed artifact's name, which tells apart the apps of
+// the app title: the deployed artifact's name, which tells apart the apps of
 // a monorepo; the repo until the first deploy
 function appTitle(app) {
 	return app.artifactName || app.name;
 }
 
-function renderApp(app) {
+function selectedApp() {
+	return last?.apps.find((a) => String(a.externalPort) === view) ?? null;
+}
+
+// renderNav lists the apps, runner and, with backups configured, the
+// backups; it is only rewritten when something in it changes, so focus and
+// hover stay put
+let navHtml = "";
+function renderNav() {
+	const link = (key, label, port, state) => `<li><a href="?${key === "backups" ? "view=backups" : "app=" + key}" data-key="${esc(key)}"` +
+		(state ? ` data-state="${esc(state)}"` : "") + (view === key ? ` aria-current="page"` : "") +
+		`><span>${esc(label)}</span>${port ? ` <small>:${port}</small>` : ""}</a></li>`;
+	const apps = last.apps.map((a) => link(String(a.externalPort), appTitle(a), a.externalPort, a.state)).join("");
+	const rest = link("runner", "runner", 0, "running") + (last.backup ? link("backups", "Backups", 0, "") : "");
+	const html = apps + "|" + rest;
+	if (html === navHtml) return;
+	navHtml = html;
+	slot("apps").innerHTML = apps;
+	slot("runner").innerHTML = rest;
+}
+
+function renderAppInfo(app) {
 	const running = app.artifactId !== 0;
 	const rows = [];
 	const row = (k, v) => rows.push(`<dt>${k}</dt><dd>${v}</dd>`);
 
-	if (app.error) row("Error", `<span class="err">${esc(app.error)}</span>`);
-	if (appTitle(app) !== app.name) row("Repo", esc(app.name));
-	row("Version", running
-		? `<span class="mono">#${app.artifactId}</span>` + (app.branch ? ` · ${esc(app.branch)}` : "")
-		: "none deployed");
+	if (app.error) row("Error", `<span data-error>${esc(app.error)}</span>`);
+	row("Code", [esc(app.name), running && app.branch ? esc(app.branch) : "", running ? `<code>#${app.artifactId}</code>` : "none deployed"]
+		.filter(Boolean).join(" · "));
 	if (running) {
-		const parts = [`pid <span class="mono">${app.pid}</span> <span class="mono">:${app.internalPort}</span>`];
+		const parts = [`pid <code>${app.pid}</code> <code>:${app.internalPort}</code>`];
 		if (app.state === "running" && app.startedAt) parts.push("up " + duration(now() - Date.parse(app.startedAt)));
-		if (app.restarts) parts.push(`<span class="s-restarting">${app.restarts} restart${app.restarts === 1 ? "" : "s"}</span>`);
+		if (app.restarts) parts.push(`<span data-error>${app.restarts} restart${app.restarts === 1 ? "" : "s"}</span>`);
 		row("Process", parts.join(" · "));
 	}
 	// only apps with a workDir have a hash or an error reading it
 	if (app.workDirHash || app.workDirError) {
-		row("Work dir", (app.workDirHash ? `<span class="mono">${esc(app.workDirHash)}</span> · changed ${ago(app.workDirChangedAt)}` : "") +
-			(app.workDirError ? `${app.workDirHash ? "<br>" : ""}<span class="err">${esc(app.workDirError)}</span>` : ""));
+		row("Work dir", (app.workDirHash ? `<code>${esc(app.workDirHash)}</code> · changed ${ago(app.workDirChangedAt)}` : "") +
+			(app.workDirError ? `${app.workDirHash ? "<br>" : ""}<span data-error>${esc(app.workDirError)}</span>` : ""));
 	}
 	row("Polling", `${ago(app.lastPoll)} · next ${until(app.nextPoll)}` +
-		(app.lastPollError ? `<br><span class="err">${esc(app.lastPollError)}</span>` : ""));
+		(app.lastPollError ? `<br><span data-error>${esc(app.lastPollError)}</span>` : ""));
 	if (app.failedArtifactIds.length) {
-		row("Failed", app.failedArtifactIds.map((id) => `<span class="mono">#${id}</span>`).join(", "));
+		row("Failed", app.failedArtifactIds.map((id) => `<code>#${id}</code>`).join(", "));
 	}
-
-	let deploys = `<p class="muted" style="margin:10px 0 0">No deploys yet.</p>`;
-	if (app.deploys.length) {
-		const trs = app.deploys.map((d) => `<tr>
-			<td>${esc(clock(d.time))}</td>
-			<td class="mono">#${d.artifactId}</td>
-			<td class="s-${d.result === "success" ? "running" : "failed"}">${esc(d.result)}</td>
-			<td>${duration(d.durationMs)}</td>
-			<td class="reason">${esc(d.reason)}</td></tr>`).join("");
-		deploys = `<details data-port="${app.externalPort}"${openDeploys.has(app.externalPort) ? " open" : ""}>
-			<summary>Recent deploys (${app.deploys.length})</summary>
-			<table><thead><tr><th>Started</th><th>Artifact</th><th>Result</th><th>Took</th><th>Reason</th></tr></thead>
-			<tbody>${trs}</tbody></table></details>`;
-	}
-
-	requestTotals.set(app.externalPort, app.requestsTotal);
-	const charts = `<div class="charts" data-port="${app.externalPort}">${renderCharts(app.externalPort)}</div>`;
 
 	const deploying = app.deployingArtifactId
-		? `<span class="badge s-deploying">deploying #${app.deployingArtifactId}</span>` : "";
-	return `<article class="card">
-		<div class="info">
-			<div class="card-head">
-				<h2>${esc(appTitle(app))}</h2>
-				<span class="muted mono">:${app.externalPort}</span>
-				<span class="badge s-${esc(app.state)}">${esc(app.state)}</span>
-				${deploying}
-			</div>
-			<dl>${rows.join("")}</dl>
-		</div>
-		${charts}
-		${deploys}
-	</article>`;
+		? `<span class="status" data-state="deploying">deploying #${app.deployingArtifactId}</span>` : "";
+	return `<hgroup>
+			<h2>${esc(appTitle(app))}</h2>
+			<p>:${app.externalPort}</p>
+			<span class="status${app.state === "running" ? "" : " stopped"}" data-state="${esc(app.state)}">${esc(app.state)}</span>
+			${deploying}
+		</hgroup>
+		<dl>${rows.join("")}</dl>`;
 }
 
-// chart width and height in SVG units; the SVG stretches to the row
-const CW = 1000, CH = 64;
+function renderRunnerInfo(s) {
+	return `<hgroup>
+			<h2>runner</h2>
+			<span class="status" data-state="running">running</span>
+		</hgroup>
+		<dl>
+			<dt>Version</dt><dd>${esc(s.version)}</dd>
+			<dt>Process</dt><dd>up ${duration(now() - Date.parse(s.startedAt))}</dd>
+		</dl>`;
+}
+
+// renderDeploys lists the last deploys of an app, newest first; the newest
+// successful deploy of the running artifact is the active one
+function renderDeploys(app) {
+	if (!app.deploys.length) return `<p>No deploys yet.</p>`;
+	const active = app.deploys.find((d) => d.result === "success" && d.artifactId === app.artifactId);
+	return `<ol>${app.deploys.map((d) => `<li>
+		<code>#${d.artifactId}</code>
+		<time datetime="${esc(d.time)}" title="${esc(new Date(d.time).toLocaleString())}">${ago(d.time)}</time>
+		<span${d.result === "success" ? "" : " data-error"}>${d === active ? "active" : esc(d.result)}</span>
+		<small>${[d.reason, "took " + duration(d.durationMs)].filter(Boolean).map(esc).join(" · ")}</small>
+	</li>`).join("")}</ol>`;
+}
+
+// chart width and height in SVG units; the SVG stretches to the block
+const CW = 1000, CH = 80;
 // a gap longer than this between minutes breaks the line, e.g. while runner
 // was down or before the first deploy
 const GAP_MS = 2.5 * 60 * 1000;
 
-const SERIES = [
-	{ label: "Requests / min", note: (port) => `${(requestTotals.get(port) ?? 0).toLocaleString()} total`, lines: [["requests", "var(--blue)"]], bars: ["status5xx", "var(--red)"],
-		format: (p) => `${p.requests}` + (p.status5xx ? ` <span class="err">${p.status5xx} 5xx</span>` : "") },
-	{ label: "p95 latency", lines: [["p95Ms", "var(--amber)"]], format: (p) => duration(p.p95Ms) },
-	{ label: "Memory", lines: [["rssKb", "var(--green)"]], optional: true, format: (p) => mb(p.rssKb) },
+// the charts of an app; runner only has memory, with the total of runner
+// and its apps as a dashed line
+const APP_SERIES = [
+	{ id: "req", label: "Requests / min", line: "requests", bars: "status5xx",
+		note: () => `${(selectedApp()?.requestsTotal ?? 0).toLocaleString()} total`,
+		value: (p) => p.requests, format: (p) => `${p.requests}`,
+		extra: (p) => p.status5xx ? ` <small data-error>${p.status5xx} 5xx</small>` : "" },
+	{ id: "p95", label: "p95 latency", line: "p95Ms", value: (p) => p.p95Ms, format: (p) => duration(p.p95Ms) },
+	{ id: "mem", label: "Memory", line: "rssKb", optional: true, value: (p) => p.rssKb, format: (p) => mb(p.rssKb) },
+];
+const RUNNER_SERIES = [
+	{ id: "mem", label: "Memory", line: "runnerKb", total: "totalKb", optional: true,
+		value: (p) => p.runnerKb, format: (p) => mb(p.runnerKb),
+		extra: (p) => ` <small>of ${mb(p.totalKb)} total</small>` },
 ];
 
-// shownPoints returns the minutes of the port within the picked range
-function shownPoints(port) {
-	const points = metrics.get(port)?.points ?? [];
+// shownPoints returns the minutes of the view within the picked period
+function shownPoints() {
+	const points = metrics.get(view)?.points ?? [];
 	const from = now() - rangeHours * 3600 * 1000;
 	const i = points.findIndex((p) => Date.parse(p.time) >= from);
 	return i < 0 ? [] : points.slice(i);
 }
 
-// renderCharts draws one SVG sparkline per series from the minutes in
-// metrics, with a cursor on the hovered minute; series without data, such
-// as memory outside Linux, are left out
-function renderCharts(port) {
-	const points = shownPoints(port);
-	if (points.length < 2) return `<p class="muted" style="margin:0">Charts show up after two minutes with a deployed version or requests.</p>`;
-	const t0 = Date.parse(points[0].time), t1 = Date.parse(points[points.length - 1].time);
-	const x = (p) => ((Date.parse(p.time) - t0) / (t1 - t0)) * CW;
-	const index = hover && hover.port === port ? Math.min(hover.index, points.length - 1) : -1;
-	const shown = points[index >= 0 ? index : points.length - 1];
-
-	const charts = SERIES.map((series) => {
-		const keys = series.lines.map(([key]) => key).concat(series.bars ? [series.bars[0]] : []);
-		const values = points.flatMap((p) => keys.map((key) => p[key])).filter((v) => v != null);
-		if (series.optional && values.length === 0) return "";
-		const top = Math.max(1, ...values);
-		const y = (v) => CH - (v / top) * (CH - 2) - 1;
-		const paths = series.lines.map(([key, color]) => {
-			let line = "", area = "", start = null, prev = null;
-			const close = () => { if (start != null) area += `L${prev.toFixed(1)} ${CH}L${start.toFixed(1)} ${CH}Z`; start = null; };
-			points.forEach((p, i) => {
-				const v = p[key];
-				const gap = i > 0 && Date.parse(p.time) - Date.parse(points[i - 1].time) > GAP_MS;
-				if (v == null || gap) close();
-				if (v == null) return;
-				const px = x(p), py = y(v);
-				const cmd = start == null ? "M" : "L";
-				line += `${cmd}${px.toFixed(1)} ${py.toFixed(1)}`;
-				area += start == null ? `M${px.toFixed(1)} ${CH}L${px.toFixed(1)} ${py.toFixed(1)}` : `L${px.toFixed(1)} ${py.toFixed(1)}`;
-				if (start == null) start = px;
-				prev = px;
-			});
-			close();
-			return `<path class="area" d="${area}" fill="${color}"/><path class="line" d="${line}" stroke="${color}"/>`;
-		}).join("");
-		// minutes with errors as bars, so error-free minutes draw nothing
-		let bars = "";
-		if (series.bars) {
-			const [key, color] = series.bars;
-			const d = points.filter((p) => p[key] > 0).map((p) => `M${x(p).toFixed(1)} ${CH}V${y(p[key]).toFixed(1)}`).join("");
-			if (d) bars = `<path class="line" d="${d}" stroke="${color}"/>`;
-		}
-		const cursor = index >= 0 ? `<line class="cursor" x1="${x(points[index]).toFixed(1)}" x2="${x(points[index]).toFixed(1)}" y1="0" y2="${CH}"/>` : "";
-		return `<div class="chart">
-			<div class="chart-head"><span class="muted">${series.label}${series.note ? ` · ${series.note(port)}` : ""}</span><span><b>${series.format(shown)}</b></span></div>
-			<svg viewBox="0 0 ${CW} ${CH}" preserveAspectRatio="none" role="img" aria-label="${series.label.replace(/<[^>]*>/g, "")}, last ${duration(t1 - t0)}">${paths}${bars}${cursor}</svg>
-		</div>`;
-	}).join("");
-	const at = index >= 0 ? `<b>${minute(points[index].time)}</b>` : "";
-	return `${charts}<div class="chart-span muted"><span>${minute(points[0].time)}</span><span>${at}</span><span>${minute(points[points.length - 1].time)}</span></div>`;
+// path draws the values of key as a line, and the area under it, broken
+// where minutes are missing
+function paths(points, key, x, y) {
+	let line = "", area = "", start = null, prev = null;
+	const close = () => { if (start != null) area += `L${prev.toFixed(1)} ${CH}L${start.toFixed(1)} ${CH}Z`; start = null; };
+	points.forEach((p, i) => {
+		const v = p[key];
+		const gap = i > 0 && Date.parse(p.time) - Date.parse(points[i - 1].time) > GAP_MS;
+		if (v == null || gap) close();
+		if (v == null) return;
+		const px = x(p).toFixed(1), py = y(v).toFixed(1);
+		line += `${start == null ? "M" : "L"}${px} ${py}`;
+		area += start == null ? `M${px} ${CH}L${px} ${py}` : `L${px} ${py}`;
+		if (start == null) start = Number(px);
+		prev = Number(px);
+	});
+	close();
+	return { line, area };
 }
 
-// fetchMetrics refreshes the metrics of the ports
-async function fetchMetrics(ports) {
-	await Promise.all(ports.map(async (port) => {
-		try {
-			const res = await fetch(api("metrics?app=" + port), { cache: "no-store" });
-			if (res.ok) metrics.set(port, { points: (await res.json()).points });
-		} catch {}
-	}));
-	// forget apps that were removed
-	for (const port of metrics.keys()) {
-		if (!ports.includes(port)) metrics.delete(port);
+// renderCharts draws one SVG sparkline per figure from the minutes in
+// metrics, with a cursor on the hovered minute; series without data, such
+// as memory outside Linux, hide their figure
+function renderCharts() {
+	const series = view === "runner" ? RUNNER_SERIES : APP_SERIES;
+	const points = shownPoints();
+	const loaded = metrics.has(view);
+	const t0 = points.length ? Date.parse(points[0].time) : 0;
+	const t1 = points.length ? Date.parse(points[points.length - 1].time) : 0;
+	const x = (p) => t1 > t0 ? ((Date.parse(p.time) - t0) / (t1 - t0)) * CW : CW;
+	const index = hover != null ? Math.min(hover, points.length - 1) : -1;
+	const shown = points[index >= 0 ? index : points.length - 1];
+
+	for (const id of ["req", "p95", "mem"]) {
+		const s = series.find((s) => s.id === id);
+		const figure = $("#" + id);
+		const values = s ? points.map(s.value).filter((v) => v != null) : [];
+		// memory is only read on Linux; until the metrics load, show nothing
+		figure.hidden = !s || (s.optional && values.length === 0);
+		if (figure.hidden) continue;
+		const note = s.note ? ` <small>· ${s.note()}</small>` : "";
+		if (points.length < 2) {
+			const value = shown ? `<data value="${s.value(shown) ?? ""}">${s.format(shown)}</data>` : "";
+			figure.innerHTML = `<figcaption><span>${s.label}${note}</span><span>${value}</span></figcaption>
+				<p>${loaded ? "Charts show up after two minutes with a deployed version or requests." : "Loading…"}</p>`;
+			continue;
+		}
+		const keys = [s.line, s.bars, s.total].filter(Boolean);
+		const top = Math.max(1, ...points.flatMap((p) => keys.map((k) => p[k] ?? 0)));
+		const y = (v) => CH - (v / top) * (CH - 2) - 1;
+		const main = paths(points, s.line, x, y);
+		let more = "";
+		if (s.total) more += `<path data-total d="${paths(points, s.total, x, y).line}"/>`;
+		// minutes with errors as bars, so error-free minutes draw nothing
+		if (s.bars) {
+			const d = points.filter((p) => p[s.bars] > 0).map((p) => `M${x(p).toFixed(1)} ${CH}V${y(p[s.bars]).toFixed(1)}`).join("");
+			if (d) more += `<path data-bars d="${d}"/>`;
+		}
+		const cursor = index >= 0 ? `<line x1="${x(points[index]).toFixed(1)}" x2="${x(points[index]).toFixed(1)}" y1="0" y2="${CH}"/>` : "";
+		const at = index >= 0 ? `<time>${minute(points[index].time)}</time>` : "<span></span>";
+		figure.innerHTML = `<figcaption><span>${s.label}${note}</span>` +
+			`<span><data value="${s.value(shown) ?? ""}">${s.format(shown)}</data>${s.extra ? s.extra(shown) : ""}</span></figcaption>
+			<svg viewBox="0 0 ${CW} ${CH}" preserveAspectRatio="none" role="img" aria-label="${s.label}, last ${duration(t1 - t0)}">` +
+			`<path d="${main.area}"/><path d="${main.line}"/>${more}${cursor}</svg>
+			<p><time>${minute(points[0].time)}</time>${at}<time>${minute(points[points.length - 1].time)}</time></p>`;
 	}
 }
 
-// hovering a chart moves the cursor of all charts of that row to the
-// nearest minute; only that row's charts are redrawn
-function chartsOf(port) { return document.querySelector(`.charts[data-port="${port}"]`); }
+// fetchMetrics refreshes the metrics of the view shown
+async function fetchMetrics() {
+	const key = view;
+	if (!key || key === "backups") return;
+	try {
+		const res = await fetch(api("metrics?app=" + encodeURIComponent(key)), { cache: "no-store" });
+		if (res.ok) metrics.set(key, { points: (await res.json()).points ?? [] });
+	} catch {}
+}
 
-$("apps").addEventListener("pointermove", (e) => {
-	const svg = e.target.closest(".chart svg");
+// hovering a chart moves the cursor of all charts to the nearest minute
+$("#performance").addEventListener("pointermove", (e) => {
+	const svg = e.target.closest("figure svg");
 	if (!svg) return;
-	const port = Number(svg.closest(".charts").dataset.port);
-	const points = shownPoints(port);
+	const points = shownPoints();
 	if (points.length < 2) return;
 	const box = svg.getBoundingClientRect();
 	const frac = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
@@ -419,33 +546,18 @@ $("apps").addEventListener("pointermove", (e) => {
 	const t = t0 + frac * (t1 - t0);
 	let index = 0;
 	points.forEach((p, i) => { if (Math.abs(Date.parse(p.time) - t) < Math.abs(Date.parse(points[index].time) - t)) index = i; });
-	if (hover && hover.port === port && hover.index === index) return;
-	hover = { port, index };
-	chartsOf(port).innerHTML = renderCharts(port);
+	if (hover === index) return;
+	hover = index;
+	renderCharts();
 });
 
 // pointerleave does not bubble, so capture it; leaving a chart for another
-// chart of the same row keeps the cursor
-$("apps").addEventListener("pointerleave", (e) => {
-	if (!hover || !e.target.classList?.contains("charts")) return;
-	const port = hover.port;
+// chart keeps the cursor
+$("#performance").addEventListener("pointerleave", (e) => {
+	if (hover == null || e.target !== e.currentTarget) return;
 	hover = null;
-	const el = chartsOf(port);
-	if (el) el.innerHTML = renderCharts(port);
+	renderCharts();
 }, true);
-
-let knownSources = "";
-
-function updateSources(apps) {
-	const key = apps.map((a) => a.externalPort + " " + appTitle(a)).join("|");
-	if (key === knownSources) return;
-	knownSources = key;
-	const select = $("source");
-	const current = select.value;
-	select.innerHTML = `<option value="runner">runner</option>` +
-		apps.map((a) => `<option value="${a.externalPort}">${esc(appTitle(a))} :${a.externalPort}</option>`).join("");
-	if ([...select.options].some((o) => o.value === current)) select.value = current;
-}
 
 // the last status fetched, and when
 let last = null, updated = null;
@@ -453,32 +565,100 @@ let last = null, updated = null;
 function render() {
 	if (!last) return;
 	const s = last;
-	$("meta").textContent = `${s.version} · up ${duration(now() - Date.parse(s.startedAt))} · updated ${updated.toLocaleTimeString()}`;
-	$("memory").innerHTML = renderMemory(s.memory);
-	$("backup").innerHTML = renderBackup(s.backup);
-	// the Backups tab only exists with backups configured
-	$("tab-backups").hidden = !s.backup;
-	if (!s.backup && tab === "backups") showTab("apps");
-	if (tab === "backups") renderBackups();
-	$("apps").innerHTML = (s.apps.length ? s.apps.map(renderApp).join("") : `<p class="muted">No apps configured.</p>`);
+	slot("meta").textContent = `${s.version} · up ${duration(now() - Date.parse(s.startedAt))} · updated ${updated.toLocaleTimeString()}`;
+	slot("memory").innerHTML = renderMemory(s.memory);
+	slot("backup").innerHTML = renderBackup(s.backup);
+	// a view that no longer exists, e.g. a removed app, falls back to the first
+	if (!valid(view)) { select(defaultView(), false); return; }
+	renderNav();
+
+	const backupsShown = view === "backups";
+	$("article").hidden = backupsShown;
+	$("#backups").hidden = !backupsShown;
+	if (backupsShown) { renderBackups(); return; }
+
+	const app = selectedApp();
+	slot("info").innerHTML = app ? renderAppInfo(app) : renderRunnerInfo(s);
+	document.title = `Runner · ${app ? appTitle(app) : "runner"}`;
+	const deploys = $("#performance > section");
+	deploys.hidden = !app;
+	if (app) {
+		// keep the scroll of the deploy list across redraws
+		const scroll = $("#performance ol")?.scrollTop ?? 0;
+		slot("deploys").innerHTML = renderDeploys(app);
+		const ol = $("#performance ol");
+		if (ol) ol.scrollTop = scroll;
+	}
+	renderCharts();
+	// without any chart, e.g. runner outside Linux, the period has nothing to pick
+	$("#performance").hidden = [...$("#performance").children].every((el) => el.hidden);
+	$("fieldset").hidden = ["req", "p95", "mem"].every((id) => $("#" + id).hidden);
 }
+
+// valid tells whether a view can be shown with the last status
+function valid(key) {
+	if (key === "runner") return true;
+	if (key === "backups") return !!last.backup;
+	return last.apps.some((a) => String(a.externalPort) === key);
+}
+
+// defaultView is the first app, or runner without apps
+function defaultView() {
+	return last.apps.length ? String(last.apps[0].externalPort) : "runner";
+}
+
+// viewFromURL reads ?app=<externalPort|runner> or ?view=backups
+function viewFromURL() {
+	const q = new URLSearchParams(location.search);
+	return q.get("view") === "backups" ? "backups" : q.get("app");
+}
+
+// select shows a view; push adds it to the browser history
+function select(key, push) {
+	if (!valid(key)) key = defaultView();
+	if (push) {
+		const url = new URL(location.href);
+		url.search = key === "backups" ? "?view=backups" : "?app=" + encodeURIComponent(key);
+		history.pushState(null, "", url.pathname + url.search);
+	}
+	const changed = key !== view;
+	view = key;
+	if (changed) {
+		hover = null;
+		if (key === "backups") fetchBackups();
+		else {
+			openStream();
+			fetchMetrics().then(render);
+		}
+	}
+	render();
+}
+
+$("nav").addEventListener("click", (e) => {
+	const a = e.target.closest("a[data-key]");
+	if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+	e.preventDefault();
+	if (last) select(a.dataset.key, a.dataset.key !== view);
+});
+addEventListener("popstate", () => { if (last) select(viewFromURL(), false); });
 
 async function poll() {
 	try {
 		const res = await fetch(api("status"), { cache: "no-store" });
 		if (!res.ok) throw new Error(`status ${res.status}`);
 		const s = await res.json();
-		await fetchMetrics(s.apps.map((a) => a.externalPort));
-		await fetchBackups();
 		skewMs = Date.parse(s.now) - Date.now();
 		last = s;
 		updated = new Date();
+		// the first status picks the view, which fetches its metrics
+		if (view == null) select(viewFromURL(), false);
+		else await fetchMetrics();
+		await fetchBackups();
 		render();
-		updateSources(s.apps);
-		$("error").style.display = "none";
+		$("#error").hidden = true;
 	} catch (e) {
-		$("error").textContent = `Cannot reach runner: ${e.message}. Retrying…`;
-		$("error").style.display = "block";
+		$("#error").textContent = `Cannot reach runner: ${e.message}. Retrying…`;
+		$("#error").hidden = false;
 	}
 	// a change in clock skew could land the next minute's poll right after
 	// this one, so it is never sooner than POLL_AFTER_MS * 2
@@ -489,74 +669,91 @@ async function poll() {
 
 setInterval(render, RENDER_MS);
 
-// remember which deploy lists are open; toggle does not bubble, so capture it
-$("apps").addEventListener("toggle", (e) => {
-	const port = Number(e.target.dataset.port);
-	if (e.target.open) openDeploys.add(port); else openDeploys.delete(port);
-}, true);
+// ---------- Logs ----------
 
 let stream = null;
+// the log source the stream is open on: an external port or "runner"
+let streamSource = null;
+
+// matches tells whether a log line contains the search text, ignoring case
+function matches(li) {
+	const q = search.value.trim().toLowerCase();
+	return !q || li.textContent.toLowerCase().includes(q);
+}
 
 function appendLine(line) {
-	const log = $("log");
-	const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-	const div = document.createElement("div");
-	const t = document.createElement("span");
-	t.className = "t";
-	t.textContent = new Date(line.time).toLocaleTimeString() + "  ";
-	const text = document.createElement("span");
-	text.textContent = line.text;
-	if (/\b(fail|failed|error|panic|crash|exited unexpectedly)/i.test(line.text)) text.className = "warn";
-	div.append(t, text);
-	log.append(div);
-	while (log.childElementCount > MAX_LOG_LINES) log.firstElementChild.remove();
-	if ($("follow").checked && atBottom) log.scrollTop = log.scrollHeight;
+	const atBottom = logList.scrollHeight - logList.scrollTop - logList.clientHeight < 40;
+	const li = document.createElement("li");
+	const t = document.createElement("time");
+	t.dateTime = line.time;
+	t.textContent = new Date(line.time).toLocaleTimeString();
+	const code = document.createElement("code");
+	code.textContent = line.text;
+	if (/\b(fail|failed|error|panic|crash|exited unexpectedly)/i.test(line.text)) li.dataset.warn = "";
+	li.append(t, " ", code);
+	li.hidden = !matches(li);
+	logList.append(li);
+	while (logList.childElementCount > MAX_LOG_LINES) logList.firstElementChild.remove();
+	if (follow.checked && atBottom) logList.scrollTop = logList.scrollHeight;
 }
 
+// openStream follows the log of the app shown, or runner's own; the server
+// replays its buffer first. It stays open on the Backups view, so no lines
+// are missed.
 function openStream() {
+	if (view === "backups" || view === streamSource) return;
 	if (stream) stream.close();
-	const source = $("source").value;
-	try { localStorage.setItem("runner-log-source", source); } catch {}
-	$("log").textContent = "";
-	stream = new EventSource(api("logs?app=" + encodeURIComponent(source)));
+	streamSource = view;
+	logList.textContent = "";
+	slot("stream").textContent = "connecting…";
+	stream = new EventSource(api("logs?app=" + encodeURIComponent(view)));
 	// the server replays its buffer on every (re)connect, so start over
 	stream.onopen = () => {
-		$("log").textContent = "";
-		$("stream").textContent = "live";
+		logList.textContent = "";
+		slot("stream").textContent = "live";
 	};
 	stream.onmessage = (e) => appendLine(JSON.parse(e.data));
-	stream.onerror = () => { $("stream").textContent = "reconnecting…"; };
+	stream.onerror = () => { slot("stream").textContent = "reconnecting…"; };
 }
 
-$("source").addEventListener("change", openStream);
+search.addEventListener("input", () => {
+	for (const li of logList.children) li.hidden = !matches(li);
+	if (follow.checked) logList.scrollTop = logList.scrollHeight;
+});
 
-// the tab shown: apps, logs or backups
-let tab = "apps";
+follow.addEventListener("change", () => {
+	if (follow.checked) logList.scrollTop = logList.scrollHeight;
+});
 
-// showTab switches between the apps, the logs and the backups; the log
-// stream stays open while hidden, so no lines are missed
-function showTab(name) {
-	tab = name;
-	for (const t of ["apps", "logs", "backups"]) {
-		$("tab-" + t).setAttribute("aria-selected", String(t === name));
-		$(t).hidden = t !== name;
-	}
-	$("range-label").hidden = name !== "apps";
-	$("source-label").hidden = name !== "logs";
-	try { localStorage.setItem("runner-tab", name); } catch {}
-	if (name === "logs" && $("follow").checked) $("log").scrollTop = $("log").scrollHeight;
-	if (name === "backups") fetchBackups();
+// side by side puts the log right of the charts on wide screens
+function setSideBySide(on) {
+	sideBySide.setAttribute("aria-pressed", String(on));
+	$("main").classList.toggle("side-by-side", on);
 }
-$("tab-apps").addEventListener("click", () => showTab("apps"));
-$("tab-logs").addEventListener("click", () => showTab("logs"));
-$("tab-backups").addEventListener("click", () => showTab("backups"));
+sideBySide.addEventListener("click", () => {
+	const on = sideBySide.getAttribute("aria-pressed") !== "true";
+	setSideBySide(on);
+	try { localStorage.setItem("runner-side-by-side", on ? "1" : ""); } catch {}
+	if (follow.checked) logList.scrollTop = logList.scrollHeight;
+});
+
+// ---------- Period ----------
+
+$("fieldset").addEventListener("change", (e) => {
+	rangeHours = Number(e.target.value);
+	try { localStorage.setItem("runner-range", String(rangeHours)); } catch {}
+	hover = null;
+	renderCharts();
+});
+
+// ---------- Backups ----------
 
 // the last GET /backups, redrawn with the status so ages keep counting
 let backups = null;
 
-// fetchBackups gets runner's record of its backups, only while the tab is shown
+// fetchBackups gets runner's record of its backups, only while they are shown
 async function fetchBackups() {
-	if (tab !== "backups") return;
+	if (view !== "backups") return;
 	try {
 		const res = await fetch(api("backups"), { cache: "no-store" });
 		backups = res.ok ? await res.json() : null;
@@ -578,28 +775,28 @@ function restoreCommand(object) {
 
 function renderBackups() {
 	if (!backups) {
-		$("backups-list").innerHTML = `<p class="muted">No backups configured.</p>`;
+		backupsList.innerHTML = `<p>No backups configured.</p>`;
 		return;
 	}
-	$("backups-meta").textContent = `Target ${backups.target} · ${backups.recipients} recipient${backups.recipients === 1 ? "" : "s"} · ` +
+	$("#backups > p").textContent = `Target ${backups.target} · ${backups.recipients} recipient${backups.recipients === 1 ? "" : "s"} · ` +
 		"runner's own record of the backups it made; it never lists the bucket.";
 	if (!backups.entries.length) {
-		$("backups-list").innerHTML = `<p class="muted">No backups yet.</p>`;
+		backupsList.innerHTML = `<p>No backups yet.</p>`;
 		return;
 	}
 	const rows = backups.entries.map((b) => `<tr>
-		<td>${esc(new Date(b.time).toLocaleString())}<br><span class="muted">${ago(b.time)}</span></td>
-		<td class="${b.result === "ok" ? "s-running" : "s-failed"}">${esc(b.result)}</td>
-		<td class="mono reason">${esc(b.object)}${b.result === "ok" ? `<button class="copy" data-object="${esc(b.object)}" title="Copy a restore command">copy</button>` : ""}</td>
+		<td>${esc(new Date(b.time).toLocaleString())}<br><small>${ago(b.time)}</small></td>
+		<td${b.result === "ok" ? "" : " data-error"}>${esc(b.result)}</td>
+		<td><code>${esc(b.object)}</code>${b.result === "ok" ? `<button type="button" data-object="${esc(b.object)}" title="Copy a restore command">copy</button>` : ""}</td>
 		<td>${b.result === "ok" ? size(b.size) : "—"}</td>
 		<td>${b.files}</td>
-		<td class="reason">${esc(b.reason)}${b.error ? `<br><span class="err">${esc(b.error)}</span>` : ""}</td></tr>`).join("");
-	$("backups-list").innerHTML = `<table><thead><tr><th>Time</th><th>Result</th><th>Object</th><th>Size</th><th>Files</th><th>Reason</th></tr></thead>
+		<td>${esc(b.reason)}${b.error ? `<br><span data-error>${esc(b.error)}</span>` : ""}</td></tr>`).join("");
+	backupsList.innerHTML = `<table><thead><tr><th>Time</th><th>Result</th><th>Object</th><th>Size</th><th>Files</th><th>Reason</th></tr></thead>
 		<tbody>${rows}</tbody></table>`;
 }
 
-$("backups-list").addEventListener("click", async (e) => {
-	const button = e.target.closest(".copy");
+backupsList.addEventListener("click", async (e) => {
+	const button = e.target.closest("button[data-object]");
 	if (!button) return;
 	const text = restoreCommand(button.dataset.object);
 	if (await copyText(text)) {
@@ -630,30 +827,14 @@ async function copyText(text) {
 	return ok;
 }
 
-$("range").addEventListener("change", () => {
-	rangeHours = Number($("range").value);
-	try { localStorage.setItem("runner-range", String(rangeHours)); } catch {}
-	hover = null;
-	render();
-});
-
 try {
-	const savedTab = localStorage.getItem("runner-tab");
-	if (savedTab === "logs" || savedTab === "backups") showTab(savedTab);
-	if (localStorage.getItem("runner-range") === "24") { rangeHours = 24; $("range").value = "24"; }
+	const saved = localStorage.getItem("runner-range");
+	if (["1", "12", "24"].includes(saved)) rangeHours = Number(saved);
+	if (localStorage.getItem("runner-side-by-side")) setSideBySide(true);
 } catch {}
-$("follow").addEventListener("change", () => {
-	if ($("follow").checked) $("log").scrollTop = $("log").scrollHeight;
-});
+$(`fieldset input[value="${rangeHours}"]`).checked = true;
 
-(async () => {
-	await poll();
-	try {
-		const saved = localStorage.getItem("runner-log-source");
-		if (saved && [...$("source").options].some((o) => o.value === saved)) $("source").value = saved;
-	} catch {}
-	openStream();
-})();
+poll();
 </script>
 </body>
 </html>
