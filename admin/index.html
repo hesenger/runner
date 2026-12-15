@@ -590,7 +590,9 @@ function render() {
 		if (ol) ol.scrollTop = scroll;
 	}
 	renderCharts();
+	// without any chart, e.g. runner outside Linux, the period has nothing to pick
 	$("#performance").hidden = [...$("#performance").children].every((el) => el.hidden);
+	$("fieldset").hidden = ["req", "p95", "mem"].every((id) => $("#" + id).hidden);
 }
 
 // valid tells whether a view can be shown with the last status
