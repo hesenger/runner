@@ -83,7 +83,7 @@ On `SIGINT` or `SIGTERM`, runner stops all app processes in parallel (`SIGTERM`,
 go install github.com/hesenger/runner@latest
 ```
 
-This needs Go 1.26.4 or newer (the `go` line in `go.mod`); the `go` command downloads it if your toolchain is older. Tagged versions also have prebuilt binaries on the [Releases page](https://github.com/hesenger/runner/releases).
+This needs Go 1.26.12 or newer (the `go` line in `go.mod`); the `go` command downloads it if your toolchain is older. Tagged versions also have prebuilt binaries on the [Releases page](https://github.com/hesenger/runner/releases).
 
 ### 2. Make your app follow the contract
 
